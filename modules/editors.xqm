@@ -9,6 +9,8 @@ xquery version "3.1" encoding "UTF-8";
  :)
 module namespace editors = "http://betamasaheft.eu/guidelines/editors";
 
+declare namespace test = "http://exist-db.org/xquery/xqsuite";
+
 import module namespace http = "http://expath.org/ns/http-client";
 
 (:~
@@ -24,18 +26,95 @@ return if ($env) then
 		"https://betamasaheft.eu";
 
 (:~
+ : Strip whitespace and hash markers from a who/initials value.
+ :)
+declare
+	%test:arg("key", "PL")
+	%test:assertEquals("PL")
+	%test:arg("key", "#PL")
+	%test:assertEquals("PL")
+	%test:arg("key", "  #PL  ")
+	%test:assertEquals("PL")
+function editors:normalize-key ($key as xs:string) as xs:string {
+	replace(normalize-space($key), "#", "")
+};
+
+(:~
  : Human-readable stand-in when the API returns 404 or is unreachable.
  :)
-declare function editors:unknown ($key as xs:string) as xs:string {
+declare
+	%test:arg("key", "NOPE")
+	%test:assertEquals("Unknown editor (NOPE)")
+	%test:arg("key", "")
+	%test:assertEquals("Unknown editor ()")
+function editors:unknown ($key as xs:string) as xs:string {
 	"Unknown editor (" || $key || ")"
+};
+
+(:~
+ : Decode an HTTP response body to text (JSON may arrive as string or base64).
+ :)
+declare function editors:body-text ($raw as item()?) as xs:string {
+	typeswitch ($raw)
+		case xs:base64Binary return
+			util:base64-decode($raw)
+		case xs:string return
+			$raw
+		case empty-sequence() return
+			""
+
+		default return
+			string($raw)
+};
+
+(:~
+ : Pull the display name from a BetMasApi editors JSON body, or empty on failure.
+ :)
+declare
+	%test:arg("text", '{"id":"PL","name":"Pietro Maria Liuzzo"}')
+	%test:assertEquals("Pietro Maria Liuzzo")
+	%test:arg("text", '{"id":"PL"}')
+	%test:assertEmpty
+	%test:arg("text", "not-json")
+	%test:assertEmpty
+function editors:name-from-json ($text as xs:string) as xs:string? {
+	try {
+		let $name := normalize-space(string(parse-json($text)?name))
+		return if ($name) then
+				$name
+			else (
+			)
+	} catch * { () }
+};
+
+(:~
+ : Map an HTTP status + body to the label callers see (name or Unknown editor).
+ :)
+declare
+	%test:args("PL", "200", '{"id":"PL","name":"Pietro Maria Liuzzo"}')
+	%test:assertEquals("Pietro Maria Liuzzo")
+	%test:args("NOPE", "404", "")
+	%test:assertEquals("Unknown editor (NOPE)")
+	%test:args("PL", "500", "")
+	%test:assertEquals("Unknown editor (PL)")
+function editors:label-from-response ($key as xs:string, $status as xs:anyAtomicType, $body as item()?) as xs:string {
+	let $code := xs:integer($status)
+	return if ($code eq 200) then
+			(editors:name-from-json(editors:body-text($body)), editors:unknown($key))[1]
+		else
+			editors:unknown($key)
 };
 
 (:~
  : Gets the name of the editor given the initials (leading # stripped).
  : Calls BetMasApi; turns HTTP 404 into editors:unknown($key).
+ : Empty-key path is covered by XQSuite without HTTP; response mapping and
+ : JSON parsing are covered above; live HTTP is Cypress against BetMasApi.
  :)
-declare function editors:editorKey ($key as xs:string) as xs:string {
-	let $key := replace(normalize-space($key), "^#", "")
+declare %test:arg("key", "") %test:assertEquals("Unknown editor ()") function editors:editorKey (
+	$key as xs:string
+) as xs:string {
+	let $key := editors:normalize-key($key)
 	return if ($key = "") then
 			editors:unknown("")
 		else
@@ -46,38 +125,22 @@ declare function editors:editorKey ($key as xs:string) as xs:string {
 				</http:request>
 				let $response := http:send-request($req)
 				let $status := xs:integer(($response[1]/@status, "0")[1])
-				return if ($status eq 200) then
-						let $raw := $response[2]
-						let $text := typeswitch ($raw)
-							case xs:base64Binary return
-								util:base64-decode($raw)
-							case xs:string return
-								$raw
-
-							default return
-								string($raw)
-						let $json := parse-json($text)
-						let $name := normalize-space(string($json?name))
-						return if ($name) then
-								$name
-							else
-								editors:unknown($key)
-					else if ($status eq 404) then
-						editors:unknown($key)
-					else
-						let $_ := util:log("warn", "editors:editorKey " || $key || " unexpected status " || $status)
-						return editors:unknown($key)
+				let $_ := if ($status ne 200 and $status ne 404) then
+					util:log("WARN", "editors:editorKey " || $key || " unexpected status " || $status)
+				else (
+				)
+				return editors:label-from-response($key, $status, $response[2])
 			} catch * {
-				let $_ := util:log("warn", "editors:editorKey " || $key || " failed: " || $err:code || " " || $err:description)
+				let $_ := util:log("WARN", "editors:editorKey " || $key || " failed: " || $err:code || " " || $err:description)
 				return editors:unknown($key)
 			}
 };
 
 (:~
- : Reverse lookup is out of scope for the API (lookup-only). Kept as a
- : no-op stub so existing imports keep compiling; returns empty string.
+ : Reverse lookup is out of scope (API is lookup-only). Stub kept for imports.
  :)
-declare function editors:editorNames ($key as xs:string) as xs:string {
-	let $_ := util:log("INFO", "editors:editorNames not supported via API; key=" || $key)
-	return ""
+declare %test:arg("key", "Pietro") %test:assertEquals("") function editors:editorNames (
+	$key as xs:string
+) as xs:string {
+	""
 };
