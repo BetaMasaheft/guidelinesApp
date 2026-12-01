@@ -1,0 +1,26 @@
+test/cypress/e2e/editors.cy.js
+  s_6e00cd0a4b2b67::t_21ec82a569b739 2-4,7,10-15
+  s_6e00cd0a4b2b67::t_193d6a9dd34503 16
+  s_6e00cd0a4b2b67::t_739b8192e18653 22,27,29,31-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ded7407e00d149a88d04656d994d55eceed38f44",
+  "prompts": {},
+  "humans": {
+    "h_ff0005bef58c9d": {
+      "author": "duncdrum <d.paterson@me.com>"
+    }
+  },
+  "sessions": {
+    "s_6e00cd0a4b2b67": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2aaeb4bb-5642-4a88-bc1e-9fdabebc523f",
+        "model": "default"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
