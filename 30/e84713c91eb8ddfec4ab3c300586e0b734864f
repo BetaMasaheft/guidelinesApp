@@ -1,0 +1,28 @@
+guidelines/modules/editors.xqm
+  s_6e00cd0a4b2b67::t_403dc9ffd210b2 2,4-8,12,14-29,31-97,100
+  s_6e00cd0a4b2b67::t_657fd6206fb3c1 98-99
+test/cypress/e2e/editors.cy.js
+  s_6e00cd0a4b2b67::t_ab27033024622f 1-64
+cypress.config.js
+  s_6e00cd0a4b2b67::t_a0de78d4e7005c 1-17
+test/cypress/support/commands.js
+  s_6e00cd0a4b2b67::t_453934fed43f93 1-40
+test/cypress/support/e2e.js
+  s_6e00cd0a4b2b67::t_4fa29973ebdbd9 1-147
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "30e84713c91eb8ddfec4ab3c300586e0b734864f",
+  "prompts": {},
+  "sessions": {
+    "s_6e00cd0a4b2b67": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2aaeb4bb-5642-4a88-bc1e-9fdabebc523f",
+        "model": "default"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
