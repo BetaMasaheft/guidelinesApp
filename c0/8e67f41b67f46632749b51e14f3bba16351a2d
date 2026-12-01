@@ -1,0 +1,21 @@
+test/cypress/support/e2e.js
+  s_6e00cd0a4b2b67::t_6f60d6862e5d44 1-2
+test/cypress/support/commands.js
+  s_6e00cd0a4b2b67::t_0274e2836bf4e6 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c08e67f41b67f46632749b51e14f3bba16351a2d",
+  "prompts": {},
+  "sessions": {
+    "s_6e00cd0a4b2b67": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2aaeb4bb-5642-4a88-bc1e-9fdabebc523f",
+        "model": "default"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
