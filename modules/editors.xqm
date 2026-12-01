@@ -1,169 +1,146 @@
 xquery version "3.1" encoding "UTF-8";
 
 (:~
- : module used by text search query functions to provide alternative
- : strings to the search, based on known homophones.
+ : Resolve editor initials via BetMasApi GET /api/editors/{id}.
+ : Keeps guidelines isolated from BetMas lists/ and Web modules;
+ : a miss (HTTP 404) becomes a human-readable label.
  :
- : @author Pietro Liuzzo <pietro.liuzzo@uni-hamburg.de'>
+ : @author Pietro Liuzzo
  :)
 module namespace editors = "http://betamasaheft.eu/guidelines/editors";
 
 declare namespace test = "http://exist-db.org/xquery/xqsuite";
 
+import module namespace http = "http://expath.org/ns/http-client";
+
 (:~
- : gets the name of the editor given the initials
+ : Base URL for BetMasApi (no trailing slash). Override with BETMAS_API_URL
+ : for local/docker; defaults to the public production origin.
  :)
-declare %test:arg("key", "PL") %test:assertEquals("Pietro Maria Liuzzo") function editors:editorKey (
-	$key as xs:string
-) {
-	switch ($key)
-		case "ES" return
-			"Eugenia Sokolinski"
-		case "DN" return
-			"Denis Nosnitsin"
-		case "MV" return
-			"Massimo Villa"
-		case "DR" return
-			"Dorothea Reule"
-		case "SG" return
-			"Solomon Gebreyes"
-		case "PL" return
-			"Pietro Maria Liuzzo"
-		case "SA" return
-			"Stéphane Ancel"
-		case "SD" return
-			"Sophia Dege"
-		case "VP" return
-			"Vitagrazia Pisani"
-		case "IF" return
-			"Iosif Fridman"
-		case "SH" return
-			"Susanne Hummel"
-		case "FP" return
-			"Francesca Panini"
-		case "DE" return
-			"Daria Elagina"
-		case "MK" return
-			"Magdalena Krzyzanowska"
-		case "VR" return
-			"Veronika Roth"
-		case "AA" return
-			"Abreham Adugna"
-		case "EG" return
-			"Ekaterina Gusarova"
-		case "IR" return
-			"Irene Roticiani"
-		case "MB" return
-			"Maria Bulakh"
-		case "NV" return
-			"Nafisa Valieva"
-		case "RHC" return
-			"Ran HaCohen"
-		case "SS" return
-			"Sisay Sahile"
-		case "JG" return
-			"Jacopo Gnisci"
-		case "MP" return
-			"Michele Petrone"
-		case "JK" return
-			"Jonas Karlsson"
-		case "EDS" return
-			"Eliana Dal Sasso"
-		case "SF" return
-			"Sara Fani"
-		case "IP" return
-			"Irmeli Perho"
-		case "RBO" return
-			"Rasmus Bech Olsen"
-		case "AR" return
-			"Anne Regourd"
-		case "AH" return
-			"Adday Hernández"
-		case "JS" return
-			"Joshua Sabih"
-		case "AW" return
-			"Andreas Wetter"
-		case "JML" return
-			"John Møller Larsen"
-		case "AG" return
-			"Alessandro Gori"
-		case "SJ" return
-			"Sibylla Jenner"
-		case "AWi" return
-			"Anaïs Wion"
-		case "GC" return
-			"Giulia Casella"
-		case "GS" return
-			"Guesh Solomon"
-		case "AY" return
-			"Addisie Yalew"
-		default return
-			"Alessandro Bausi"
+declare variable $editors:api-base := let $env := try {
+	normalize-space(environment-variable("BETMAS_API_URL"))
+} catch * { "" }
+return if ($env) then
+		replace($env, "/+$", "")
+	else
+		"https://betamasaheft.eu";
+
+(:~
+ : Strip whitespace and hash markers from a who/initials value.
+ :)
+declare
+	%test:arg("key", "PL")
+	%test:assertEquals("PL")
+	%test:arg("key", "#PL")
+	%test:assertEquals("PL")
+	%test:arg("key", "  #PL  ")
+	%test:assertEquals("PL")
+function editors:normalize-key ($key as xs:string) as xs:string {
+	replace(normalize-space($key), "#", "")
 };
 
 (:~
- : given the user name, returns the initials
+ : Human-readable stand-in when the API returns 404 or is unreachable.
  :)
-declare function editors:editorNames ($key as xs:string) {
-	switch ($key)
-		case "Eugenia" return
-			"ES"
-		case "Denis" return
-			"DN"
-		case "Massimo" return
-			"MV"
-		case "Dorothea" return
-			"DR"
-		case "Solomon" return
-			"SG"
-		case "Pietro" return
-			"PL"
-		case "Francesca" return
-			"FP"
-		case "Daria" return
-			"DE"
-		case "Magdalena" return
-			"MK"
-		case "Ran" return
-			"RHC"
-		case "Sisay" return
-			"SS"
-		case "Sibylla" return
-			"SJ"
-		case "Jacopo" return
-			"JG"
-		case "Nafisa" return
-			"NV"
-		case "Addisie" return
-			"AY"
-		case "Michele" return
-			"MP"
-		case "Guesh" return
-			"GS"
-		case "Eliana" return
-			"EDS"
-		case "Sara" return
-			"SF"
-		case "Irmeli" return
-			"IP"
-		case "Alessandro" return
-			"AG"
-		case "Rasmus" return
-			"RBO"
-		case "Anne" return
-			"AR"
-		case "Adday " return
-			"AH"
-		case "Joshua" return
-			"JS"
-		case "Andreas" return
-			"AW"
-		case "John" return
-			"JML"
-		case "Jonas" return
-			"JK"
-		case "Anaïs" return
-			"AWi"
+declare
+	%test:arg("key", "NOPE")
+	%test:assertEquals("Unknown editor (NOPE)")
+	%test:arg("key", "")
+	%test:assertEquals("Unknown editor ()")
+function editors:unknown ($key as xs:string) as xs:string {
+	"Unknown editor (" || $key || ")"
+};
+
+(:~
+ : Decode an HTTP response body to text (JSON may arrive as string or base64).
+ :)
+declare function editors:body-text ($raw as item()?) as xs:string {
+	typeswitch ($raw)
+		case xs:base64Binary return
+			util:base64-decode($raw)
+		case xs:string return
+			$raw
+		case empty-sequence() return
+			""
+
 		default return
-			"AB"
+			string($raw)
+};
+
+(:~
+ : Pull the display name from a BetMasApi editors JSON body, or empty on failure.
+ :)
+declare
+	%test:arg("text", '{"id":"PL","name":"Pietro Maria Liuzzo"}')
+	%test:assertEquals("Pietro Maria Liuzzo")
+	%test:arg("text", '{"id":"PL"}')
+	%test:assertEmpty
+	%test:arg("text", "not-json")
+	%test:assertEmpty
+function editors:name-from-json ($text as xs:string) as xs:string? {
+	try {
+		let $name := normalize-space(string(parse-json($text)?name))
+		return if ($name) then
+				$name
+			else (
+			)
+	} catch * { () }
+};
+
+(:~
+ : Map an HTTP status + body to the label callers see (name or Unknown editor).
+ :)
+declare
+	%test:args("PL", "200", '{"id":"PL","name":"Pietro Maria Liuzzo"}')
+	%test:assertEquals("Pietro Maria Liuzzo")
+	%test:args("NOPE", "404", "")
+	%test:assertEquals("Unknown editor (NOPE)")
+	%test:args("PL", "500", "")
+	%test:assertEquals("Unknown editor (PL)")
+function editors:label-from-response ($key as xs:string, $status as xs:anyAtomicType, $body as item()?) as xs:string {
+	let $code := xs:integer($status)
+	return if ($code eq 200) then
+			(editors:name-from-json(editors:body-text($body)), editors:unknown($key))[1]
+		else
+			editors:unknown($key)
+};
+
+(:~
+ : Gets the name of the editor given the initials (leading # stripped).
+ : Calls BetMasApi; turns HTTP 404 into editors:unknown($key).
+ : Empty-key path is covered by XQSuite without HTTP; response mapping and
+ : JSON parsing are covered above; live HTTP is Cypress against BetMasApi.
+ :)
+declare %test:arg("key", "") %test:assertEquals("Unknown editor ()") function editors:editorKey (
+	$key as xs:string
+) as xs:string {
+	let $key := editors:normalize-key($key)
+	return if ($key = "") then
+			editors:unknown("")
+		else
+			try {
+				let $url := $editors:api-base || "/api/editors/" || encode-for-uri($key)
+				let $req := <http:request href="{ xs:anyURI($url) }" method="GET" timeout="10">
+					<http:header name="Accept" value="application/json" />
+				</http:request>
+				let $response := http:send-request($req)
+				let $status := xs:integer(($response[1]/@status, "0")[1])
+				let $_ := if ($status ne 200 and $status ne 404) then
+					util:log("WARN", "editors:editorKey " || $key || " unexpected status " || $status)
+				else (
+				)
+				return editors:label-from-response($key, $status, $response[2])
+			} catch * {
+				let $_ := util:log("WARN", "editors:editorKey " || $key || " failed: " || $err:code || " " || $err:description)
+				return editors:unknown($key)
+			}
+};
+
+(:~
+ : Reverse lookup is out of scope (API is lookup-only). Stub kept for imports.
+ :)
+declare %test:arg("key", "Pietro") %test:assertEquals("") function editors:editorNames (
+	$key as xs:string
+) as xs:string {
+	""
 };
