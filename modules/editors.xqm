@@ -12,27 +12,27 @@ declare variable $editors:editors := doc("/db/apps/lists/editors.xml")//t:list;
 (:~
  : gets the name of the editor given the initials
  :)
-declare function editors:editorKey($key as xs:string?) as xs:string {
+declare function editors:editorKey ($key as xs:string?) as xs:string {
 	let $match := if (exists($key) and $key != "") then
 		$editors:editors/t:item[@xml:id = $key]
 	else (
 	)
 	return if ($match) then
-		string($match)
-	else
-		string($editors:editors/t:item[@xml:id = "N"])
+			string($match)
+		else
+			string($editors:editors/t:item[@xml:id = "N"])
 };
 
 (:~
  : given the user name, returns the initials
  :)
-declare function editors:editorNames($key as xs:string?) as xs:string {
+declare function editors:editorNames ($key as xs:string?) as xs:string {
 	let $match := if (exists($key) and $key != "") then
 		$editors:editors/t:item[@n = $key]
 	else (
 	)
 	return if ($match) then
-		string($match/@xml:id)
-	else
-		"AB"
+			string($match/@xml:id)
+		else
+			"AB"
 };
