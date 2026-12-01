@@ -1,0 +1,32 @@
+test/cypress/e2e/editors.cy.js
+  s_6e00cd0a4b2b67::t_9f5d1d1b53f1c9 2,14,16,21,27,29
+  s_6e00cd0a4b2b67::t_8b475e77d46bef 3-4,9-13
+  s_6e00cd0a4b2b67::t_7f716e7674393e 31-36,39
+modules/editors.xqm
+  s_6e00cd0a4b2b67::t_8707233f0c9b6d 55,111-112,128-132
+  s_6e00cd0a4b2b67::t_8ae3cece54dce8 28-41,45-50,54,56-93,95,97,99,106,114-117,134,140,142-145
+  s_6e00cd0a4b2b67::t_7142fab31c8ec0 94,96,98,100-105
+  s_6e00cd0a4b2b67::t_53258d990db439 107
+  s_6e00cd0a4b2b67::t_aeef320edae582 12-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "96efedd9b98fadcfb6b49998c56c6dc09ec36970",
+  "prompts": {},
+  "humans": {
+    "h_ff0005bef58c9d": {
+      "author": "duncdrum <d.paterson@me.com>"
+    }
+  },
+  "sessions": {
+    "s_6e00cd0a4b2b67": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "2aaeb4bb-5642-4a88-bc1e-9fdabebc523f",
+        "model": "default"
+      },
+      "human_author": "duncdrum <d.paterson@me.com>"
+    }
+  }
+}
