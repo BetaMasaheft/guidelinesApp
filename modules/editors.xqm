@@ -15,7 +15,8 @@ import module namespace http = "http://expath.org/ns/http-client";
 
 (:~
  : Base URL for BetMasApi (no trailing slash). Override with BETMAS_API_URL
- : for local/docker; defaults to the public production origin.
+ : when Api is not co-located. Default is same-JVM Jetty so server-side
+ : lookups never hairpin through the public nginx bot gate.
  :)
 declare variable $editors:api-base := let $env := try {
 	normalize-space(environment-variable("BETMAS_API_URL"))
@@ -23,7 +24,7 @@ declare variable $editors:api-base := let $env := try {
 return if ($env) then
 		replace($env, "/+$", "")
 	else
-		"https://betamasaheft.eu";
+		"http://127.0.0.1:8080/exist/apps/BetMasApi";
 
 (:~
  : Strip whitespace and hash markers from a who/initials value.
